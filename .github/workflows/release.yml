@@ -60,6 +60,8 @@ jobs:
   release:
     needs: test
     runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
 
     permissions:
       contents: write   # to create the release
@@ -77,7 +79,7 @@ jobs:
         run: |
           set -euo pipefail
 
-          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+          if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/tags/v* ]]; then
             version="${GITHUB_REF#refs/tags/v}"
 
             # Reject a malformed tag here rather than after a full build, which
@@ -161,7 +163,7 @@ jobs:
       - name: Publish to GitHub Packages
         if: steps.version.outputs.publish == 'true'
         run: >
-          dotnet nuget push artifacts/*.nupkg
+          dotnet nuget push 'artifacts/*.nupkg'
           --source https://nuget.pkg.github.com/${{ github.repository_owner }}/index.json
           --api-key ${{ secrets.GITHUB_TOKEN }}
           --skip-duplicate
@@ -184,3 +186,33 @@ jobs:
             src/SKAssets.Export/bin/Release/net9.0/SKAssets.Export.dll
             src/SKAssets.Authoring/bin/Release/net9.0/SKAssets.Authoring.dll
             artifacts/*.nupkg
+
+  # Forks must supply their own NuGet.org profile and Trusted Publishing policy.
+  nuget:
+    needs: release
+    if: >-
+      github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') &&
+      (github.repository == 'aerisarn-two/SKAssets' || vars.NUGET_USER != '')
+    runs-on: ubuntu-latest
+    environment: nuget
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: SKAssets-${{ needs.release.outputs.version }}
+      - uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1.2.0
+        id: login
+        with:
+          user: ${{ vars.NUGET_USER || 'aerisarn' }}
+      - name: Publish to NuGet.org
+        env:
+          NUGET_API_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
+          VERSION: ${{ needs.release.outputs.version }}
+        run: |
+          set -euo pipefail
+          for package in SKAssets SKAssets.Content SKAssets.Export SKAssets.Authoring; do
+            dotnet nuget push "artifacts/$package.$VERSION.nupkg" \
+              --source https://api.nuget.org/v3/index.json \
+              --api-key "$NUGET_API_KEY" --skip-duplicate
+          done

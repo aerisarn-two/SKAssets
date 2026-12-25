@@ -37,8 +37,8 @@
       NIFBX's. HKSK is the other side of the same asset: the Havok project a mesh
       names, the skeleton it rides, and the animation cache that has to agree.
     -->
-    <PackageReference Include="NIFBX" Version="1.1.0" />
-    <PackageReference Include="HKSK" Version="2.10.2" />
+    <PackageReference Include="NIFBX" Version="1.6.21" />
+    <PackageReference Include="HKSK" Version="2.11.0" />
   </ItemGroup>
 
   <ItemGroup>

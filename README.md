@@ -496,16 +496,35 @@ HKSK because they need the plugins, which HKSK does not open.
 
 ## Installing
 
-Published to GitHub Packages. With a `nuget.config` pointing at the feed and
+For versions with all dependencies on NuGet.org use `dotnet add package SKAssets`
+or the appropriate layer below. For GitHub Packages use a `nuget.config` pointing at the feed and
 `GITHUB_USERNAME` and `GITHUB_TOKEN` set (the token needs `read:packages`):
 
 ```xml
-<PackageReference Include="SKAssets" Version="0.1.14" />          <!-- what a plugin names -->
-<PackageReference Include="SKAssets.Content" Version="0.1.14" />  <!-- what those files are -->
-<PackageReference Include="SKAssets.Export" Version="0.1.14" />   <!-- those files as one scene -->
+<PackageReference Include="SKAssets" Version="0.14.0" />           <!-- what a plugin names -->
+<PackageReference Include="SKAssets.Content" Version="0.14.0" />   <!-- what those files are -->
+<PackageReference Include="SKAssets.Export" Version="0.14.0" />    <!-- those files as one scene -->
+<PackageReference Include="SKAssets.Authoring" Version="0.14.0" /> <!-- build meshes and plugin records -->
 ```
 
-All three carry the same version and are released together, because each is
+All four packages are released together, because each is
 built against a particular copy of the one below it and nothing else makes that
 true at restore time. Taking the first alone brings in Mutagen and nothing more;
 the third brings NIFBX, HKFBX and HKSK with it.
+
+## Releasing
+
+To publish to NuGet.org on tag pushes, register a Trusted Publishing policy
+for `aerisarn-two/SKAssets`, workflow `release.yml`, environment `nuget`.
+Allow new packages and versions of the following IDs, one per line:
+
+```text
+SKAssets
+SKAssets.Content
+SKAssets.Export
+SKAssets.Authoring
+```
+
+The default NuGet profile is `aerisarn`. Set the Actions repository variable
+`NUGET_USER` to override it or to enable a fork with its own policy.
+CI publishes all four tested packages in dependency order.
